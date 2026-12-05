@@ -235,16 +235,6 @@
     #uploadDocBtn { border: 1px solid #ccc; background: #fdfdfd; border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; font-family: var(--font); display: flex; align-items: center; gap: 6px; color: var(--text-secondary); transition: all 0.2s ease; }
     #uploadDocBtn:hover { background: #f0f0f0 !important; border-color: #bbb !important; }
 
-    /* Стили для кнопок обтекания картинок */
-    .tool-btn {
-        border: 1px solid #ccc; background: #fdfdfd; border-radius: var(--radius-sm); 
-        padding: 4px 10px; cursor: pointer; font-size: 0.75rem; color: #333; 
-        transition: 0.2s; display: flex; align-items: center; gap: 5px;
-    }
-    .tool-btn:hover { background: #f0f0f0; border-color: #bbb; }
-    .content-render img[style*="float: right"] { float: right; margin: 0 0 10px 15px; max-width: 50%; }
-    .content-render img[style*="float: left"] { float: left; margin: 0 15px 10px 0; max-width: 50%; }
-
     /* ❄️ НОВОГОДНИЙ СНЕГОПАД ❄️ */
     #snow-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 99999; overflow: hidden; }
     .snowflake { position: absolute; top: -50px; color: #fff; font-family: Arial, sans-serif; user-select: none; pointer-events: none; animation: fall linear infinite, sway ease-in-out infinite alternate; }
@@ -332,19 +322,10 @@
         </div>
         <div class="field" id="editor-field">
           <label>Содержимое</label>
-          
-          <div id="file-upload-area" style="margin-bottom: 8px;">
+          <div id="file-upload-area">
             <button id="uploadDocBtn"><i class="fas fa-upload"></i> Загрузить Word/Excel</button>
             <span style="font-size: 0.75rem; color: #888;">(.doc, .docx, .xls, .xlsx, до 10 МБ)</span>
           </div>
-          
-          <!-- Кнопки для перемещения картинок -->
-          <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-            <button type="button" class="tool-btn" id="btnFloatLeft"><i class="fas fa-align-left"></i> Картинка слева</button>
-            <button type="button" class="tool-btn" id="btnFloatRight"><i class="fas fa-align-right"></i> Картинка справа</button>
-            <button type="button" class="tool-btn" id="btnFloatNone"><i class="fas fa-ban"></i> Убрать обтекание</button>
-          </div>
-
           <div id="editor-container"></div>
         </div>
       </div>
@@ -832,39 +813,6 @@
        container.innerHTML = ''; const toolbarContainer = container.parentElement.querySelector('.ql-toolbar'); if (toolbarContainer) toolbarContainer.remove();
        if (typeof Quill === 'undefined') { container.innerHTML = `<p style="color:#e74c3c;padding:20px;text-align:center;">❌ Ошибка загрузки редактора.</p>`; return; }
        try {
-           // Регистрируем кастомный формат для картинок (чтобы работало обтекание)
-           try {
-               const Image = Quill.import('formats/image');
-               class FloatImage extends Image {
-                   static formats(node) {
-                       let format = super.formats(node) || {};
-                       if (node.style.float) format.float = node.style.float;
-                       return format;
-                   }
-                   format(name, value) {
-                       if (name === 'float') {
-                           if (value) {
-                               this.domNode.style.float = value;
-                               if (value === 'right') this.domNode.style.marginLeft = '15px';
-                               if (value === 'left') this.domNode.style.marginRight = '15px';
-                               this.domNode.style.marginBottom = '10px';
-                               this.domNode.style.maxWidth = '50%';
-                           } else {
-                               this.domNode.style.float = '';
-                               this.domNode.style.marginLeft = '';
-                               this.domNode.style.marginRight = '';
-                               this.domNode.style.marginBottom = '';
-                               this.domNode.style.maxWidth = '100%';
-                           }
-                       } else {
-                           super.format(name, value);
-                       }
-                   }
-               }
-               FloatImage.blotName = 'image';
-               Quill.register(FloatImage, true);
-           } catch(e) { console.warn('FloatImage already registered or error:', e); }
-
            var Font = Quill.import('attributors/class/font'); if (Font) { Font.whitelist = ['inter', 'arial', 'georgia', 'times-new-roman']; Quill.register(Font, true); }
            const Align = Quill.import('attributors/style/align'); if (Align) Quill.register(Align, true);
            const toolbarConfig = [[{ 'font': ['inter', 'arial', 'georgia', 'times-new-roman'] }], [{ 'size': ['small', false, 'large', 'huge'] }], [{ 'align': [] }], [{ 'color': [] }, { 'background': [] }], [{ header: [1, 2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ list: 'ordered'}, { list: 'bullet' }], ['link', 'image'], ['clean']];
@@ -993,36 +941,6 @@
       document.getElementById('expandAllBtn').addEventListener('click', () => { function rec(nodes) { for (const n of nodes) { if (n.children) { expanded.set(n.id, true); rec(n.children); } } } rec(data.sections); renderTree(); });
       document.getElementById('collapseAllBtn').addEventListener('click', () => { function rec(nodes) { for (const n of nodes) { if (n.children) { expanded.set(n.id, false); rec(n.children); } } } rec(data.sections); renderTree(); });
       const addBtn = document.getElementById('addSectionBtn'); if (addBtn) { addBtn.addEventListener('click', function() { if (!isAdmin) return showToast('Нет прав.', false); openEditModal('new'); }); }
-      
-      // Обработчики для кнопок перемещения картинок
-      document.getElementById('btnFloatLeft').addEventListener('click', function() {
-          if (!quillEditor) return;
-          const range = quillEditor.getSelection(true);
-          if (range && range.length > 0) {
-              quillEditor.formatText(range.index, range.length, 'float', 'left');
-          } else {
-              showToast('Кликните по картинке, чтобы выделить её, затем нажмите кнопку', false);
-          }
-      });
-      document.getElementById('btnFloatRight').addEventListener('click', function() {
-          if (!quillEditor) return;
-          const range = quillEditor.getSelection(true);
-          if (range && range.length > 0) {
-              quillEditor.formatText(range.index, range.length, 'float', 'right');
-          } else {
-              showToast('Кликните по картинке, чтобы выделить её, затем нажмите кнопку', false);
-          }
-      });
-      document.getElementById('btnFloatNone').addEventListener('click', function() {
-          if (!quillEditor) return;
-          const range = quillEditor.getSelection(true);
-          if (range && range.length > 0) {
-              quillEditor.formatText(range.index, range.length, 'float', false);
-          } else {
-              showToast('Кликните по картинке, чтобы выделить её, затем нажмите кнопку', false);
-          }
-      });
-
       initFileUploadHandler(); initData();
     });
 
