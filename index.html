@@ -563,7 +563,7 @@
           <!-- КНОПКА ЗАГРУЗКИ ФАЙЛОВ -->
           <div id="file-upload-area">
             <button id="uploadDocBtn"><i class="fas fa-upload"></i> Загрузить Word/Excel</button>
-            <span style="font-size: 0.75rem; color: #888;">(.doc, .docx, .xls, .xlsx, до 10 МБ)</span>
+            <span style="font-size: 0.75rem; color: #888;">(.doc, .docx, .xls, .xlsx, до 2 МБ)</span>
           </div>
           <div id="editor-container"></div>
         </div>
@@ -754,6 +754,7 @@
         firebaseAvailable = true; 
         updateSyncStatus('online', 'Синхронизировано');
       } catch (err) {
+        console.error("❌ ОШИБКА FIREBASE:", err); // <--- ДОБАВЛЕНО ДЛЯ ОТЛАДКИ
         firebaseAvailable = false;
         updateSyncStatus('offline', 'Офлайн');
       }
@@ -1697,8 +1698,9 @@
                 const file = e.target.files[0];
                 if (!file) return;
 
-                if (file.size > 10 * 1024 * 1024) {
-                    showToast("Файл слишком большой. Максимальный размер 10 МБ.", false);
+                // ИЗМЕНЕНО: Лимит уменьшен до 2 МБ из-за ограничений Firestore
+                if (file.size > 2 * 1024 * 1024) {
+                    showToast("Файл слишком большой. Максимальный размер 2 МБ.", false);
                     return;
                 }
 
@@ -1713,9 +1715,25 @@
                         // Обработка Word (как .docx, так и .doc)
                         if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
                             try {
+                                // ИЗМЕНЕНО: Добавлен convertImage для автоматического сжатия картинок
                                 const result = await mammoth.convertToHtml({ 
                                     arrayBuffer: buffer, 
-                                    convertImage: mammoth.images.imgElement 
+                                    convertImage: mammoth.images.imgElement(async function(image) {
+                                        const imageBuffer = await image.read("base64");
+                                        const contentType = image.contentType;
+                                        
+                                        // Переводим Base64 в Blob для функции сжатия
+                                        const blob = await fetch(`data:${contentType};base64,${imageBuffer}`).then(res => res.blob());
+                                        
+                                        try {
+                                            // Сжимаем до 800px, качество 0.6
+                                            const compressedDataUrl = await compressImage(blob, 800, 800, 0.6);
+                                            return { src: compressedDataUrl };
+                                        } catch (err) {
+                                            console.warn("Не удалось сжать картинку из документа:", err);
+                                            return { src: `data:${contentType};base64,${imageBuffer}` };
+                                        }
+                                    })
                                 });
                                 htmlContent = result.value;
                             } catch (err) {
