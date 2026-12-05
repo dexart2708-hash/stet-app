@@ -746,15 +746,59 @@
       else { dot.classList.add('offline'); txt.textContent = 'Офлайн (локально)'; }
     }
 
+    // ============================================================
+    // ФУНКЦИЯ ОЧИСТКИ ДАННЫХ ДЛЯ FIRESTORE
+    // ============================================================
+    function sanitizeForFirestore(obj) {
+        if (obj === null || obj === undefined) return null;
+        if (typeof obj === 'number' && isNaN(obj)) return null;
+        
+        // Если это массив — обрабатываем каждый элемент
+        if (Array.isArray(obj)) {
+            return obj.map(item => {
+                // Если элемент массива — это массив, Firestore его не примет
+                if (Array.isArray(item)) {
+                    // Превращаем вложенный массив в объект с ключом data
+                    return { data: sanitizeForFirestore(item) };
+                }
+                // Рекурсивно очищаем объекты внутри массива
+                if (typeof item === 'object' && item !== null) {
+                    return sanitizeForFirestore(item);
+                }
+                return item;
+            });
+        }
+        
+        // Если это объект — очищаем каждое свойство
+        if (typeof obj === 'object') {
+            const cleanObj = {};
+            for (const key in obj) {
+                if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                    const value = obj[key];
+                    // Пропускаем undefined — Firestore их не поддерживает
+                    if (value === undefined) continue;
+                    cleanObj[key] = sanitizeForFirestore(value);
+                }
+            }
+            return cleanObj;
+        }
+        
+        return obj;
+    }
+
     async function pushToFirebase() {
       if (!db || !data) return;
       try {
         updateSyncStatus('syncing', 'Отправка...');
-        await db.collection(DATA_DOC).doc(DATA_ID).set(data, { merge: true });
+        
+        // Очищаем данные перед отправкой
+        const cleanData = sanitizeForFirestore(data);
+        
+        await db.collection(DATA_DOC).doc(DATA_ID).set(cleanData, { merge: true });
         firebaseAvailable = true; 
         updateSyncStatus('online', 'Синхронизировано');
       } catch (err) {
-        console.error("❌ ОШИБКА FIREBASE:", err); // <--- ДОБАВЛЕНО ДЛЯ ОТЛАДКИ
+        console.error("❌ ОШИБКА FIREBASE:", err); 
         firebaseAvailable = false;
         updateSyncStatus('offline', 'Офлайн');
       }
