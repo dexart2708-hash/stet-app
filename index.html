@@ -348,8 +348,6 @@
   </div>
 
   <div id="toast-container"></div>
-
-  <!-- ❄️ НОВОГОДНИЙ СНЕГОПАД (HTML) ❄️ -->
   <div id="snow-container"></div>
 
   <script>
@@ -384,6 +382,7 @@
     let firebaseAvailable = false;
     const DATA_DOC = 'checklists';
     const DATA_ID = 'main';
+    const DATA_CONTENT_DOC = 'checklists_content';
     
     try {
       firebase.initializeApp(firebaseConfig);
@@ -414,17 +413,34 @@
       else { dot.classList.add('offline'); txt.textContent = 'Офлайн (локально)'; }
     }
 
-    async function pushToFirebase() {
+    async function pushToFirebase(specificNodeId = null) {
       if (!db || !data) return;
       try {
         updateSyncStatus('syncing', 'Отправка...');
-        await db.collection(DATA_DOC).doc(DATA_ID).set(data, { merge: true });
-        firebaseAvailable = true; 
-        updateSyncStatus('online', 'Синхронизировано');
+        const structure = JSON.parse(JSON.stringify(data));
+        function stripNode(node) { delete node.content; delete node.items; if (node.children) node.children.forEach(stripNode); }
+        structure.sections.forEach(stripNode);
+        await db.collection(DATA_DOC).doc(DATA_ID).set(structure, { merge: true });
+
+        if (specificNodeId) {
+            const node = findNode(data.sections, specificNodeId);
+            if (node) {
+                const contentData = {};
+                if (node.content !== undefined) contentData.content = node.content;
+                if (node.items !== undefined) contentData.items = node.items;
+                const size = new TextEncoder().encode(JSON.stringify(contentData)).length;
+                
+                if (size > 1048000) {
+                    showToast(`Раздел слишком большой (${(size/1024/1024).toFixed(2)} МБ). Удалите лишние фото из текста.`, false);
+                    throw new Error("Превышен лимит размера раздела (1 МБ)");
+                }
+                
+                await db.collection(DATA_CONTENT_DOC).doc(specificNodeId).set(contentData, { merge: true });
+            }
+        }
+        firebaseAvailable = true; updateSyncStatus('online', 'Синхронизировано');
       } catch (err) {
-        console.error("❌ ОШИБКА FIREBASE:", err);
-        firebaseAvailable = false;
-        updateSyncStatus('offline', 'Офлайн (лимит 1МБ?)');
+        console.error("❌ ОШИБКА FIREBASE:", err); firebaseAvailable = false; updateSyncStatus('offline', 'Офлайн');
       }
     }
 
@@ -432,22 +448,46 @@
       if (!db) return false;
       try {
         const docSnap = await db.collection(DATA_DOC).doc(DATA_ID).get();
-        firebaseAvailable = true;
-        if (docSnap.exists) {
-          const cloudData = docSnap.data();
-          if (cloudData && cloudData.sections && cloudData.sections.length > 0) {
-            data = cloudData; localStorage.setItem('hotelChecklistData', JSON.stringify(data));
-            updateSyncStatus('online', 'Синхронизировано');
-            return true;
-          }
+        if (!docSnap.exists) return false;
+        
+        const cloudData = docSnap.data();
+        if (!cloudData || !cloudData.sections || cloudData.sections.length === 0) return false;
+
+        const contentSnap = await db.collection(DATA_CONTENT_DOC).get();
+        const contents = {};
+        contentSnap.forEach(doc => { contents[doc.id] = doc.data(); });
+
+        let hasCloudContent = false;
+        function mergeNode(node) {
+            if (contents[node.id]) {
+                if (contents[node.id].content !== undefined) { node.content = contents[node.id].content; hasCloudContent = true; }
+                if (contents[node.id].items !== undefined) { node.items = contents[node.id].items; hasCloudContent = true; }
+            }
+            if (node.children) node.children.forEach(mergeNode);
         }
-        return false;
+        cloudData.sections.forEach(mergeNode);
+
+        // Защита от затирания локальных данных пустым облаком
+        let local = loadFromLocalStorage();
+        if (!hasCloudContent && local && local.sections) {
+             let hasLocalContent = local.sections.some(s => s.content || (s.items && s.items.length > 0));
+             if (hasLocalContent) {
+                 console.log("⚠️ В облаке нет контента, а в браузере есть! Используем локальную копию.");
+                 data = local;
+                 return true; 
+             }
+        }
+
+        data = cloudData;
+        localStorage.setItem('hotelChecklistData', JSON.stringify(data));
+        firebaseAvailable = true; updateSyncStatus('online', 'Синхронизировано');
+        return true;
       } catch (err) { console.warn('Firebase pull error:', err); firebaseAvailable = false; updateSyncStatus('offline', 'Офлайн'); return false; }
     }
 
     function loadFromLocalStorage() { try { const stored = localStorage.getItem('hotelChecklistData'); if (stored) return JSON.parse(stored); } catch (e) { console.warn(e); } return null; }
     function saveToLocalStorage(dataObj) { try { localStorage.setItem('hotelChecklistData', JSON.stringify(dataObj)); } catch (e) { console.warn(e); } }
-    function saveData() { if (!data) return; saveToLocalStorage(data); if (navigator.onLine && db) pushToFirebase(); }
+    function saveData(specificNodeId = null) { if (!data) return; saveToLocalStorage(data); if (navigator.onLine && db) pushToFirebase(specificNodeId); }
 
     function renderTree() {
       const container = document.getElementById('treeContainer'); if (!container) return;
@@ -500,7 +540,7 @@
     function selectNode(id) {
       selectedId = id; renderTree();
       if (editingId === id && !isAdmin) editingId = null; 
-      renderContent(id); saveData();
+      renderContent(id); 
     }
 
     function bindTreeDragDropEvents(container) {
@@ -578,7 +618,7 @@
         el.addEventListener('click', function() {
           const idx = parseInt(this.dataset.index); const node = findNode(data.sections, id);
           if (node && node.items && node.items[idx]) {
-            node.items[idx].checked = !node.items[idx].checked; saveData(); this.classList.toggle('checked');
+            node.items[idx].checked = !node.items[idx].checked; saveData(node.id); this.classList.toggle('checked');
             const total = node.items.length; const done = node.items.filter(i => i.checked).length; const percent = total > 0 ? Math.round((done / total) * 100) : 0;
             const progressFill = panel.querySelector('.progress-fill'); const progressText = panel.querySelector('.progress-text');
             if (progressFill) progressFill.style.width = percent + '%'; if (progressText) progressText.textContent = done + ' из ' + total + ' выполнено (' + percent + '%)';
@@ -603,7 +643,7 @@
             const isBeforeA = (a.time || '').startsWith('до '); const isBeforeB = (b.time || '').startsWith('до ');
             if (isBeforeA && !isBeforeB) return -1; if (!isBeforeA && isBeforeB) return 1; return 0;
         });
-        saveData(); renderContent(id);
+        saveData(id); renderContent(id);
     }
 
     function renderEditableChecklist(node) {
@@ -622,16 +662,16 @@
         document.querySelectorAll('.edit-row input').forEach(input => {
           input.addEventListener('input', function() {
             const idx = parseInt(this.dataset.index); const field = this.dataset.field; const n = findNode(data.sections, node.id);
-            if (n && n.items && n.items[idx]) { n.items[idx][field] = this.value; saveData(); }
+            if (n && n.items && n.items[idx]) { n.items[idx][field] = this.value; saveData(node.id); }
           });
         });
       }, 0);
       return html;
     }
 
-    function addEditableItem(id) { const node = findNode(data.sections, id); if (node) { node.items.push({ time: '', task: 'Новая задача', checked: false }); saveData(); renderContent(id); } }
-    function removeEditableItem(id, index) { const node = findNode(data.sections, id); if (node && node.items) { node.items.splice(index, 1); saveData(); renderContent(id); } }
-    function moveEditableItem(id, index, direction) { const node = findNode(data.sections, id); if (node && node.items) { const newIndex = index + direction; if (newIndex >= 0 && newIndex < node.items.length) { const temp = node.items[index]; node.items[index] = node.items[newIndex]; node.items[newIndex] = temp; saveData(); renderContent(id); } } }
+    function addEditableItem(id) { const node = findNode(data.sections, id); if (node) { node.items.push({ time: '', task: 'Новая задача', checked: false }); saveData(id); renderContent(id); } }
+    function removeEditableItem(id, index) { const node = findNode(data.sections, id); if (node && node.items) { node.items.splice(index, 1); saveData(id); renderContent(id); } }
+    function moveEditableItem(id, index, direction) { const node = findNode(data.sections, id); if (node && node.items) { const newIndex = index + direction; if (newIndex >= 0 && newIndex < node.items.length) { const temp = node.items[index]; node.items[index] = node.items[newIndex]; node.items[newIndex] = temp; saveData(id); renderContent(id); } } }
     function saveEditableChanges(id) {
       const node = findNode(data.sections, id); if (!node) return;
       const container = document.getElementById('editableChecklistContainer'); if (!container) return;
@@ -640,7 +680,7 @@
         const timeInput = row.querySelector('.time-input'); const taskInput = row.querySelector('.flex-text');
         if (taskInput && taskInput.value.trim()) { newItems.push({ time: timeInput ? timeInput.value.trim() : '', task: taskInput.value.trim(), checked: false }); }
       });
-      node.items = newItems; saveData(); editingId = null; renderContent(id);
+      node.items = newItems; saveData(id); editingId = null; renderContent(id);
     }
 
     function enableDragAndDrop(list) {
@@ -657,7 +697,7 @@
                 e.preventDefault(); if (!draggedItem) return;
                 const container = draggedItem.parentElement; const newOrder = [];
                 container.querySelectorAll('.edit-row').forEach(row => { const idx = parseInt(row.dataset.index); const node = findNode(data.sections, editingId); if (node && node.items && node.items[idx]) newOrder.push(node.items[idx]); });
-                const node = findNode(data.sections, editingId); if (node && newOrder.length > 0) { node.items = newOrder; saveData(); }
+                const node = findNode(data.sections, editingId); if (node && newOrder.length > 0) { node.items = newOrder; saveData(editingId); }
                 const allRows = container.querySelectorAll('.edit-row');
                 allRows.forEach((row, idx) => { row.dataset.index = idx; row.querySelectorAll('.move-up, .move-down, .remove-btn, .time-input, .flex-text').forEach(el => { if (el) el.dataset.index = idx; }); });
             });
@@ -678,9 +718,16 @@
         try {
           const imported = JSON.parse(ev.target.result);
           if (!imported.sections || !Array.isArray(imported.sections)) throw new Error('Неверный формат данных');
-          data = imported; saveData(); renderTree();
-          if (data.sections.length > 0) selectedId = data.sections[0].id; else selectedId = null;
-          renderContent(selectedId); showToast('Данные успешно импортированы!');
+          
+          data = imported;
+          if (db) {
+             data.sections.forEach(node => {
+                 if (node.type === 'text' && node.content) db.collection(DATA_CONTENT_DOC).doc(node.id).set({ content: node.content }, { merge: true });
+                 else if (node.type === 'checklist' && node.items) db.collection(DATA_CONTENT_DOC).doc(node.id).set({ items: node.items }, { merge: true });
+             });
+          }
+          saveData(); renderTree(); if (data.sections.length > 0) selectedId = data.sections[0].id; else selectedId = null;
+          renderContent(selectedId); showToast('Данные успешно импортированы и отправлены в базу!');
         } catch (err) { showToast('Ошибка импорта: ' + err.message, false); }
       };
       reader.readAsText(file); e.target.value = '';
@@ -694,8 +741,8 @@
 
     let quillEditor = null;
 
-    // Сжатие картинок
-    function compressImage(file, maxW = 800, maxH = 800, quality = 0.7) {
+    // ЖЕСТКОЕ СЖАТИЕ КАРТИНОК
+    function compressImage(file, maxW = 400, maxH = 400, quality = 0.4) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader(); reader.readAsDataURL(file);
             reader.onload = (e) => {
@@ -756,7 +803,7 @@
                input.onchange = async function() {
                    const file = input.files[0]; if (!file) return; const range = quillEditor.getSelection(true); quillEditor.insertText(range.index, '⏳ Загрузка и сжатие...');
                    try {
-                       const compressedDataUrl = await compressImage(file, 800, 800, 0.7);
+                       const compressedDataUrl = await compressImage(file, 400, 400, 0.4);
                        quillEditor.deleteText(range.index, '⏳ Загрузка и сжатие...'.length); quillEditor.insertEmbed(range.index, 'image', compressedDataUrl);
                    } catch (error) { console.error(error); quillEditor.deleteText(range.index, '⏳ Загрузка и сжатие...'.length); quillEditor.insertText(range.index, '❌ Ошибка.'); }
                };
@@ -782,14 +829,14 @@
             if (selectedId) { const sel = findNode(data.sections, selectedId); if (sel && sel.children !== undefined) parent = sel; else { const p = getParent(data.sections, selectedId); if (p) parent = p; } }
             if (parent) { parent.children = parent.children || []; parent.children.push(newNode); } else data.sections.push(newNode);
         }
-        saveData(); renderTree(); selectNode(newNode.id); closeModal(); showToast('Раздел создан!'); return;
+        saveData(newNode.id); renderTree(); selectNode(newNode.id); closeModal(); showToast('Раздел создан!'); return;
       }
       const node = findNode(data.sections, id);
       if (node) {
         node.title = title;
         if (node.type !== type) { delete node.items; delete node.content; delete node.children; node.type = type; if (type === 'text') node.content = contentToSave; else if (type === 'checklist') node.items = [{ time: '09:00', task: 'Пример', checked: false }]; else if (type === 'group') node.children = []; }
         else if (type === 'text') node.content = contentToSave;
-        saveData(); renderTree(); renderContent(node.id); closeModal(); showToast('Раздел обновлён!');
+        saveData(node.id); renderTree(); renderContent(node.id); closeModal(); showToast('Раздел обновлён!');
       }
     }
 
@@ -799,6 +846,7 @@
       const confirm = await showConfirm(`Удалить "${node.title}"?`, 'Удаление'); if (!confirm) return;
       const parent = getParent(data.sections, id); if (parent) parent.children = parent.children.filter(c => c.id !== id); else data.sections = data.sections.filter(s => s.id !== id);
       if (selectedId === id) selectedId = data.sections.length > 0 ? data.sections[0].id : null;
+      if (db) { try { await db.collection(DATA_CONTENT_DOC).doc(id).delete(); } catch(e) { console.warn(e); } }
       saveData(); renderTree(); if (selectedId) renderContent(selectedId); else document.getElementById('contentPanel').innerHTML = ''; showToast('Удалено.');
     }
 
@@ -816,9 +864,6 @@
       renderTree(); renderContent(selectedId); console.log('🎨 Рендеринг завершен.');
     }
 
-    // ============================================================
-    // ЗАГРУЗКА WORD / EXCEL СО СЖАТИЕМ КАРТИНОК
-    // ============================================================
     function initFileUploadHandler() {
         const uploadBtn = document.getElementById('uploadDocBtn');
         if (!uploadBtn) return;
@@ -829,7 +874,7 @@
                 const file = e.target.files[0]; if (!file) return;
                 if (file.size > 10 * 1024 * 1024) { showToast("Файл > 10 МБ.", false); return; }
                 
-                showToast("Обработка и сжатие документа...", true);
+                showToast("Обработка и жесткое сжатие документа...", true);
                 
                 const reader = new FileReader(); reader.readAsArrayBuffer(file);
                 reader.onload = async function(ev) {
@@ -840,15 +885,14 @@
                             try { 
                                 const result = await mammoth.convertToHtml({ 
                                     arrayBuffer: buffer,
-                                    // СЖАТИЕ КАРТИНОК ИЗ WORD
                                     convertImage: mammoth.images.imgElement(async function(image) {
                                         const imageBuffer = await image.read("base64");
                                         const contentType = image.contentType;
                                         const blob = await fetch(`data:${contentType};base64,${imageBuffer}`).then(res => res.blob());
                                         const imgFile = new File([blob], "image.jpg", { type: contentType });
                                         try {
-                                            // Сжимаем до 600px и качества 0.5
-                                            const compressedDataUrl = await compressImage(imgFile, 600, 600, 0.5);
+                                            // Сжимаем до 400px и качества 0.4
+                                            const compressedDataUrl = await compressImage(imgFile, 400, 400, 0.4);
                                             return { src: compressedDataUrl };
                                         } catch (err) {
                                             return { src: `data:${contentType};base64,${imageBuffer}` };
@@ -894,23 +938,14 @@
       initFileUploadHandler(); initData();
     });
 
-    // ❄️ НОВОГОДНИЙ СНЕГОПАД (JS) ❄️
+    // ❄️ СНЕГОПАД
     (function() {
-      const SNOWFLAKES_COUNT = 40; 
-      const container = document.getElementById('snow-container');
-      const snowflakeChars = ['❅', '❆', '❄', '•'];
-      
+      const SNOWFLAKES_COUNT = 40; const container = document.getElementById('snow-container'); const snowflakeChars = ['❅', '❆', '❄', '•'];
       function createSnowflakes() {
         for (let i = 0; i < SNOWFLAKES_COUNT; i++) {
-          const flake = document.createElement('div');
-          flake.className = 'snowflake';
-          flake.innerText = snowflakeChars[Math.floor(Math.random() * snowflakeChars.length)];
-          flake.style.left = Math.random() * 100 + 'vw';
-          flake.style.fontSize = (Math.random() * 15 + 10) + 'px';
-          flake.style.opacity = (Math.random() * 0.7 + 0.3);
-          const fallDuration = Math.random() * 10 + 5;
-          flake.style.animationDuration = `${fallDuration}s, ${Math.random() * 2 + 1}s`;
-          flake.style.animationDelay = `-${Math.random() * 15}s, 0s`;
+          const flake = document.createElement('div'); flake.className = 'snowflake'; flake.innerText = snowflakeChars[Math.floor(Math.random() * snowflakeChars.length)];
+          flake.style.left = Math.random() * 100 + 'vw'; flake.style.fontSize = (Math.random() * 15 + 10) + 'px'; flake.style.opacity = (Math.random() * 0.7 + 0.3);
+          const fallDuration = Math.random() * 10 + 5; flake.style.animationDuration = `${fallDuration}s, ${Math.random() * 2 + 1}s`; flake.style.animationDelay = `-${Math.random() * 15}s, 0s`;
           container.appendChild(flake);
         }
       }
