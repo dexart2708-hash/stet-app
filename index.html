@@ -747,42 +747,26 @@
     }
 
     // ============================================================
-    // ФУНКЦИЯ ОЧИСТКИ ДАННЫХ ДЛЯ FIRESTORE
+    // ФУНКЦИЯ ИСПРАВЛЕНИЯ МАССИВОВ В МАССИВАХ
     // ============================================================
-    function sanitizeForFirestore(obj) {
-        if (obj === null || obj === undefined) return null;
-        if (typeof obj === 'number' && isNaN(obj)) return null;
-        
-        // Если это массив — обрабатываем каждый элемент
+    function fixNestedArrays(obj) {
         if (Array.isArray(obj)) {
             return obj.map(item => {
-                // Если элемент массива — это массив, Firestore его не примет
-                if (Array.isArray(item)) {
-                    // Превращаем вложенный массив в объект с ключом data
-                    return { data: sanitizeForFirestore(item) };
+                const fixed = fixNestedArrays(item);
+                // Если внутри массива оказался массив — оборачиваем его в объект
+                if (Array.isArray(fixed)) {
+                    return { nestedArray: fixed };
                 }
-                // Рекурсивно очищаем объекты внутри массива
-                if (typeof item === 'object' && item !== null) {
-                    return sanitizeForFirestore(item);
-                }
-                return item;
+                return fixed;
             });
         }
-        
-        // Если это объект — очищаем каждое свойство
-        if (typeof obj === 'object') {
-            const cleanObj = {};
+        if (obj !== null && typeof obj === 'object') {
+            const res = {};
             for (const key in obj) {
-                if (Object.prototype.hasOwnProperty.call(obj, key)) {
-                    const value = obj[key];
-                    // Пропускаем undefined — Firestore их не поддерживает
-                    if (value === undefined) continue;
-                    cleanObj[key] = sanitizeForFirestore(value);
-                }
+                res[key] = fixNestedArrays(obj[key]);
             }
-            return cleanObj;
+            return res;
         }
-        
         return obj;
     }
 
@@ -791,9 +775,29 @@
       try {
         updateSyncStatus('syncing', 'Отправка...');
         
-        // Очищаем данные перед отправкой
-        const cleanData = sanitizeForFirestore(data);
+        // 1. Убиваем undefined и NaN
+        let cleanData = JSON.parse(JSON.stringify(data, (key, value) => {
+            if (value === undefined) return null;
+            if (typeof value === 'number' && isNaN(value)) return null;
+            return value;
+        }));
+
+        // 2. Исправляем массивы в массивах
+        cleanData = fixNestedArrays(cleanData);
+
+        // 3. Проверяем размер (лимит Firebase — 1 МБ)
+        const jsonString = JSON.stringify(cleanData);
+        const sizeInBytes = new TextEncoder().encode(jsonString).length;
         
+        if (sizeInBytes > 1048000) {
+            const sizeMB = (sizeInBytes / 1024 / 1024).toFixed(2);
+            console.warn(`⚠️ Данные слишком большие: ${sizeMB} МБ`);
+            showToast(`База данных переполнена! Размер данных ${sizeMB} МБ (лимит 1 МБ). Удалите лишние фото или разделы.`, false);
+            firebaseAvailable = false;
+            updateSyncStatus('offline', 'Офлайн (лимит 1МБ)');
+            return;
+        }
+
         await db.collection(DATA_DOC).doc(DATA_ID).set(cleanData, { merge: true });
         firebaseAvailable = true; 
         updateSyncStatus('online', 'Синхронизировано');
