@@ -10,8 +10,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   
+  <!-- Добавлен Firebase Storage -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 
   <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
@@ -71,37 +73,11 @@
       flex-shrink: 0; z-index: 10; flex-wrap: wrap; gap: 8px;
     }
     
-    .app-header .logo { 
-      display: flex; 
-      align-items: center; 
-      gap: 12px; 
-      color: #fff; 
-      white-space: nowrap; 
-    }
-    .app-header .logo img { 
-      height: 40px; 
-      width: auto; 
-      border-radius: 4px; 
-      object-fit: contain; 
-      flex-shrink: 0; 
-    }
-    .app-header .logo .logo-text {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.2;
-    }
-    .app-header .logo .main-title {
-      font-weight: 700;
-      font-size: 1.1rem;
-      letter-spacing: 0.5px;
-    }
-    .app-header .logo .sub-title {
-      font-weight: 500;
-      font-size: 0.65rem;
-      color: var(--accent);
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-    }
+    .app-header .logo { display: flex; align-items: center; gap: 12px; color: #fff; white-space: nowrap; }
+    .app-header .logo img { height: 40px; width: auto; border-radius: 4px; object-fit: contain; flex-shrink: 0; }
+    .app-header .logo .logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .app-header .logo .main-title { font-weight: 700; font-size: 1.1rem; letter-spacing: 0.5px; }
+    .app-header .logo .sub-title { font-weight: 500; font-size: 0.65rem; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; }
 
     .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: flex-end; }
     
@@ -142,20 +118,9 @@
     .admin-data-actions { display: none; align-items: center; gap: 6px; }
     .admin-data-actions.visible { display: flex; }
     .admin-data-actions button {
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 4px;
-      padding: 3px 10px;
-      font-size: 0.7rem;
-      font-weight: 500;
-      color: #fff;
-      cursor: pointer;
-      transition: var(--transition);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      min-height: 26px;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+      padding: 3px 10px; font-size: 0.7rem; font-weight: 500; color: #fff; cursor: pointer;
+      transition: var(--transition); display: flex; align-items: center; gap: 5px; white-space: nowrap; min-height: 26px;
     }
     .admin-data-actions button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
     .admin-data-actions button.export-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -178,26 +143,9 @@
     .sidebar-tree { flex: 1; overflow-y: auto; padding: 0 12px 20px; }
     .tree-node { margin-bottom: 2px; }
     
-    .node-label.group-folder {
-      background: #1a1a1a;
-      color: #f4f2ea;
-      text-transform: uppercase;
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      padding: 8px 12px;
-      margin-top: 12px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .node-label.group-folder { background: #1a1a1a; color: #f4f2ea; text-transform: uppercase; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.3px; padding: 8px 12px; margin-top: 12px; border-radius: var(--radius-sm); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
     .node-label.group-folder .icon { display: none; }
-    
-    .node-label:not(.group-folder) {
-      display: flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); gap: 6px; position: relative; font-size: 0.85rem; color: var(--text-secondary);
-    }
+    .node-label:not(.group-folder) { display: flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); gap: 6px; position: relative; font-size: 0.85rem; color: var(--text-secondary); }
     .node-label:not(.group-folder):hover { background: var(--sidebar-hover); color: var(--text-primary); }
     .node-label:not(.group-folder).active { background: var(--sidebar-active); color: #fff; font-weight: 500; }
     .node-label:not(.group-folder).active .icon { color: #fff; }
@@ -205,46 +153,17 @@
     
     .children.open { counter-reset: item; }
     .children.open .node-label:not(.group-folder) { counter-increment: item; }
-    .children.open .node-label:not(.group-folder)::before {
-      content: counter(item);
-      display: inline-block;
-      background: #ffffff;
-      color: #1a1a1a;
-      border-radius: 4px;
-      font-size: 0.6rem;
-      font-weight: 700;
-      min-width: 18px;
-      height: 18px;
-      line-height: 18px;
-      text-align: center;
-      margin-right: 10px;
-      padding: 0 4px;
-      flex-shrink: 0;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-    }
-    .children.open .node-label:not(.group-folder).active::before {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: none;
-    }
+    .children.open .node-label:not(.group-folder)::before { content: counter(item); display: inline-block; background: #ffffff; color: #1a1a1a; border-radius: 4px; font-size: 0.6rem; font-weight: 700; min-width: 18px; height: 18px; line-height: 18px; text-align: center; margin-right: 10px; padding: 0 4px; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .children.open .node-label:not(.group-folder).active::before { background: var(--accent); color: #fff; box-shadow: none; }
 
     .tree-node .children { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease; opacity: 0; padding-left: 0; overflow: hidden; }
     .tree-node .children.open { grid-template-rows: 1fr; opacity: 1; }
     .tree-node .children > .tree-node { min-height: 0; }
     
-    .empty-state, .empty-tree {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;
-      padding: 20px; text-align: center; color: var(--text-secondary);
-    }
-    .empty-state svg, .empty-tree svg {
-      margin-bottom: 16px; max-width: 80%; height: auto;
-    }
-    .empty-state h2, .empty-tree h3 {
-      font-weight: 500; font-size: 1.2rem; margin-bottom: 6px; color: var(--text-primary);
-    }
-    .empty-state p, .empty-tree p {
-      max-width: 300px; font-size: 0.9rem; line-height: 1.4;
-    }
+    .empty-state, .empty-tree { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px; text-align: center; color: var(--text-secondary); }
+    .empty-state svg, .empty-tree svg { margin-bottom: 16px; max-width: 80%; height: auto; }
+    .empty-state h2, .empty-tree h3 { font-weight: 500; font-size: 1.2rem; margin-bottom: 6px; color: var(--text-primary); }
+    .empty-state p, .empty-tree p { max-width: 300px; font-size: 0.9rem; line-height: 1.4; }
 
     .node-label.dragging { opacity: 0.4; }
     .node-label.drop-target { background-color: var(--accent); color: #fff; border-radius: var(--radius-sm); }
@@ -252,34 +171,11 @@
 
     .content-panel { flex: 1; overflow-y: auto; padding: 20px 24px 30px; background: var(--bg-main); display: flex; flex-direction: column; }
     
-    .breadcrumbs {
-      margin-bottom: 12px;
-      font-size: 0.75rem;
-      color: var(--text-light);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .breadcrumbs .crumb {
-      cursor: pointer;
-      transition: color 0.2s ease;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-    .breadcrumbs .crumb:hover {
-      color: var(--accent);
-      text-decoration: underline;
-    }
-    .breadcrumbs .current {
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-    .breadcrumbs .separator {
-      font-size: 0.6rem;
-      color: var(--text-light);
-      opacity: 0.5;
-    }
+    .breadcrumbs { margin-bottom: 12px; font-size: 0.75rem; color: var(--text-light); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .breadcrumbs .crumb { cursor: pointer; transition: color 0.2s ease; text-decoration: underline; text-underline-offset: 2px; }
+    .breadcrumbs .crumb:hover { color: var(--accent); text-decoration: underline; }
+    .breadcrumbs .current { color: var(--text-primary); font-weight: 600; }
+    .breadcrumbs .separator { font-size: 0.6rem; color: var(--text-light); opacity: 0.5; }
 
     .section-header { display: flex; align-items: center; justify-content: space-between; background: #222; padding: 12px 20px; border-radius: var(--radius); margin-bottom: 24px; border-bottom: none; flex-wrap: wrap; gap: 12px; }
     .section-header .title-group { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 150px; }
@@ -303,16 +199,7 @@
 
     .content-render a { color: var(--accent); text-decoration: underline; }
     .content-render a:hover { text-decoration: none; }
-
-    .content-render img, .ql-editor img {
-      max-width: 100% !important;
-      height: auto !important;
-      border-radius: var(--radius-sm);
-      margin: 10px 0;
-      display: block;
-      max-height: 400px;
-      width: auto;
-    }
+    .content-render img, .ql-editor img { max-width: 100% !important; height: auto !important; border-radius: var(--radius-sm); margin: 10px 0; display: block; max-height: 400px; width: auto; }
 
     .content-render { font-size: 0.95rem; line-height: 1.7; color: var(--text-primary); }
     .content-render h3 { font-size: 1.05rem; font-weight: 600; margin: 1.2rem 0 0.5rem; color: var(--text-primary); }
@@ -420,64 +307,26 @@
     .ql-snow .ql-picker.ql-size .ql-picker-item[data-value="false"]::before { content: "Обычный"; }
     .ql-snow .ql-picker.ql-size .ql-picker-label::before { content: "Размер"; }
 
-    #confirmOverlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
-      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 10px;
-    }
+    #confirmOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 10px; }
     #confirmOverlay.active { display: flex; }
-    #confirmOverlay .modal {
-      background: var(--bg-main); border-radius: var(--radius); max-width: 440px; width: 100%;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; border-top: 4px solid var(--accent);
-      animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-      padding: 20px 24px;
-    }
+    #confirmOverlay .modal { background: var(--bg-main); border-radius: var(--radius); max-width: 440px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; border-top: 4px solid var(--accent); animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; padding: 20px 24px; }
     #confirmOverlay .modal h3 { font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
     #confirmOverlay .modal p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px; }
     #confirmOverlay .modal .actions { display: flex; justify-content: flex-end; gap: 8px; }
-    #confirmOverlay .modal .actions button {
-      padding: 6px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer;
-      font-size: 0.85rem; font-weight: 500; min-height: 36px; transition: all 0.2s ease;
-    }
+    #confirmOverlay .modal .actions button { padding: 6px 20px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-size: 0.85rem; font-weight: 500; min-height: 36px; transition: all 0.2s ease; }
     #confirmOverlay .modal .actions .cancel-btn { background: var(--sidebar-bg); color: var(--text-secondary); }
     #confirmOverlay .modal .actions .cancel-btn:hover { background: var(--sidebar-hover); }
     #confirmOverlay .modal .actions .danger-btn { background: #e74c3c; color: #fff; }
     #confirmOverlay .modal .actions .danger-btn:hover { background: #c0392b; }
 
-    #toast-container {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      z-index: 9999; display: flex; flex-direction: column; align-items: center;
-      gap: 8px; pointer-events: none;
-    }
-    .toast-msg {
-      background: #333; color: #fff; padding: 10px 20px; border-radius: 6px;
-      font-size: 0.9rem; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      opacity: 0; transform: translateY(20px); transition: all 0.3s ease;
-      pointer-events: auto; max-width: 90vw; text-align: center;
-    }
+    #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    .toast-msg { background: #333; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; box-shadow: 0 4px 12px rgba(0,0,0,0.15); opacity: 0; transform: translateY(20px); transition: all 0.3s ease; pointer-events: auto; max-width: 90vw; text-align: center; }
     .toast-msg.show { opacity: 1; transform: translateY(0); }
     .toast-msg.success { background: #10b981; }
     .toast-msg.error { background: #e74c3c; }
 
-    /* Стили для области загрузки */
-    #file-upload-area {
-      margin-bottom: 10px;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    #uploadDocBtn {
-      border: 1px solid #ccc;
-      background: #fdfdfd;
-      border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      cursor: pointer;
-      font-family: var(--font);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-secondary);
-      transition: all 0.2s ease;
-    }
+    #file-upload-area { margin-bottom: 10px; display: flex; gap: 10px; align-items: center; }
+    #uploadDocBtn { border: 1px solid #ccc; background: #fdfdfd; border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; font-family: var(--font); display: flex; align-items: center; gap: 6px; color: var(--text-secondary); transition: all 0.2s ease; }
     #uploadDocBtn:hover { background: #f0f0f0 !important; border-color: #bbb !important; }
   </style>
 </head>
@@ -560,10 +409,9 @@
         </div>
         <div class="field" id="editor-field">
           <label>Содержимое</label>
-          <!-- КНОПКА ЗАГРУЗКИ ФАЙЛОВ -->
           <div id="file-upload-area">
             <button id="uploadDocBtn"><i class="fas fa-upload"></i> Загрузить Word/Excel</button>
-            <span style="font-size: 0.75rem; color: #888;">(.doc, .docx, .xls, .xlsx, до 2 МБ)</span>
+            <span style="font-size: 0.75rem; color: #888;">(.doc, .docx, .xls, .xlsx, до 10 МБ)</span>
           </div>
           <div id="editor-container"></div>
         </div>
@@ -600,16 +448,10 @@
         toast.className = `toast-msg ${isSuccess ? 'success' : 'error'}`;
         toast.textContent = message;
         container.appendChild(toast);
-
-        requestAnimationFrame(() => {
-            toast.classList.add('show');
-        });
-
+        requestAnimationFrame(() => toast.classList.add('show'));
         setTimeout(() => {
             toast.classList.remove('show');
-            setTimeout(() => {
-                if (toast.parentNode) toast.parentNode.removeChild(toast);
-            }, 300);
+            setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
         }, 3500);
     }
 
@@ -620,27 +462,20 @@
             const msgEl = document.getElementById('confirmMessage');
             const okBtn = document.getElementById('confirmOk');
             const cancelBtn = document.getElementById('confirmCancel');
-
             titleEl.textContent = title;
             msgEl.textContent = message;
             overlay.classList.add('active');
-
             const closeHandler = (result) => {
                 overlay.classList.remove('active');
                 okBtn.removeEventListener('click', onOk);
                 cancelBtn.removeEventListener('click', onCancel);
                 resolve(result);
             };
-
             const onOk = () => closeHandler(true);
             const onCancel = () => closeHandler(false);
-
             okBtn.addEventListener('click', onOk);
             cancelBtn.addEventListener('click', onCancel);
-            
-            overlay.addEventListener('click', function(e) {
-                if (e.target === this) closeHandler(false);
-            });
+            overlay.addEventListener('click', function(e) { if (e.target === this) closeHandler(false); });
         });
     }
 
@@ -658,13 +493,16 @@
     };
 
     let db = null;
+    let storage = null;
     let firebaseAvailable = false;
     const DATA_DOC = 'checklists';
     const DATA_ID = 'main';
+    const DATA_CONTENT_DOC = 'checklists_content';
     
     try {
       firebase.initializeApp(firebaseConfig);
       db = firebase.firestore();
+      storage = firebase.storage();
       
       db.collection(DATA_DOC).doc(DATA_ID).get()
         .then(() => {
@@ -692,10 +530,7 @@
       sections: [{ id: 's1', title: 'Общая инструкция', type: 'text', content: '<h3>Добро пожаловать!</h3><p>Здесь вы можете создавать инструкции и чек-листы.</p>' }]
     };
 
-    function generateId() { 
-        return 'n' + Date.now() + Math.random().toString(36).substr(2, 6); 
-    }
-
+    function generateId() { return 'n' + Date.now() + Math.random().toString(36).substr(2, 6); }
     function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
     function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
 
@@ -726,9 +561,7 @@
 
     function getNodePath(tree, id, path = []) {
         for (const node of tree) {
-            if (node.id === id) {
-                return [...path, node];
-            }
+            if (node.id === id) return [...path, node];
             if (node.children) {
                 const result = getNodePath(node.children, id, [...path, node]);
                 if (result) return result;
@@ -746,59 +579,41 @@
       else { dot.classList.add('offline'); txt.textContent = 'Офлайн (локально)'; }
     }
 
-    // ============================================================
-    // ФУНКЦИЯ ИСПРАВЛЕНИЯ МАССИВОВ В МАССИВАХ
-    // ============================================================
-    function fixNestedArrays(obj) {
-        if (Array.isArray(obj)) {
-            return obj.map(item => {
-                const fixed = fixNestedArrays(item);
-                // Если внутри массива оказался массив — оборачиваем его в объект
-                if (Array.isArray(fixed)) {
-                    return { nestedArray: fixed };
-                }
-                return fixed;
-            });
-        }
-        if (obj !== null && typeof obj === 'object') {
-            const res = {};
-            for (const key in obj) {
-                res[key] = fixNestedArrays(obj[key]);
-            }
-            return res;
-        }
-        return obj;
-    }
-
-    async function pushToFirebase() {
+    async function pushToFirebase(specificNodeId = null) {
       if (!db || !data) return;
       try {
         updateSyncStatus('syncing', 'Отправка...');
         
-        // 1. Убиваем undefined и NaN
-        let cleanData = JSON.parse(JSON.stringify(data, (key, value) => {
-            if (value === undefined) return null;
-            if (typeof value === 'number' && isNaN(value)) return null;
-            return value;
-        }));
+        // 1. Сохраняем только структуру (без тяжелых текстов и картинок)
+        const structure = JSON.parse(JSON.stringify(data));
+        function stripNode(node) {
+            delete node.content;
+            delete node.items;
+            if (node.children) node.children.forEach(stripNode);
+        }
+        structure.sections.forEach(stripNode);
 
-        // 2. Исправляем массивы в массивах
-        cleanData = fixNestedArrays(cleanData);
+        await db.collection(DATA_DOC).doc(DATA_ID).set(structure, { merge: true });
 
-        // 3. Проверяем размер (лимит Firebase — 1 МБ)
-        const jsonString = JSON.stringify(cleanData);
-        const sizeInBytes = new TextEncoder().encode(jsonString).length;
-        
-        if (sizeInBytes > 1048000) {
-            const sizeMB = (sizeInBytes / 1024 / 1024).toFixed(2);
-            console.warn(`⚠️ Данные слишком большие: ${sizeMB} МБ`);
-            showToast(`База данных переполнена! Размер данных ${sizeMB} МБ (лимит 1 МБ). Удалите лишние фото или разделы.`, false);
-            firebaseAvailable = false;
-            updateSyncStatus('offline', 'Офлайн (лимит 1МБ)');
-            return;
+        // 2. Если редактировали конкретный раздел, сохраняем его контент
+        if (specificNodeId) {
+            const node = findNode(data.sections, specificNodeId);
+            if (node) {
+                const contentData = {};
+                if (node.content !== undefined) contentData.content = node.content;
+                if (node.items !== undefined) contentData.items = node.items;
+                
+                // Проверка, чтобы один раздел не превысил 1 МБ
+                const size = new TextEncoder().encode(JSON.stringify(contentData)).length;
+                if (size > 1048000) {
+                    showToast(`Раздел слишком большой (${(size/1024/1024).toFixed(2)} МБ). Удалите лишние фото.`, false);
+                    throw new Error("Превышен лимит размера раздела");
+                }
+                
+                await db.collection(DATA_CONTENT_DOC).doc(specificNodeId).set(contentData, { merge: true });
+            }
         }
 
-        await db.collection(DATA_DOC).doc(DATA_ID).set(cleanData, { merge: true });
         firebaseAvailable = true; 
         updateSyncStatus('online', 'Синхронизировано');
       } catch (err) {
@@ -811,19 +626,33 @@
     async function pullFromFirebase() {
       if (!db) return false;
       try {
+        // 1. Загружаем структуру
         const docSnap = await db.collection(DATA_DOC).doc(DATA_ID).get();
-        firebaseAvailable = true;
-        if (docSnap.exists) {
-          const cloudData = docSnap.data();
-          if (cloudData && cloudData.sections && cloudData.sections.length > 0) {
-            data = cloudData; localStorage.setItem('hotelChecklistData', JSON.stringify(data));
-            updateSyncStatus('online', 'Синхронизировано');
-            return true;
-          } else {
-            console.log('⚠️ Firebase вернул пустой массив. Оставляем локальные данные.');
-          }
+        if (!docSnap.exists) return false;
+        
+        const cloudData = docSnap.data();
+        if (!cloudData || !cloudData.sections || cloudData.sections.length === 0) return false;
+
+        // 2. Загружаем контент всех разделов
+        const contentSnap = await db.collection(DATA_CONTENT_DOC).get();
+        const contents = {};
+        contentSnap.forEach(doc => { contents[doc.id] = doc.data(); });
+
+        // 3. Объединяем
+        function mergeNode(node) {
+            if (contents[node.id]) {
+                if (contents[node.id].content !== undefined) node.content = contents[node.id].content;
+                if (contents[node.id].items !== undefined) node.items = contents[node.id].items;
+            }
+            if (node.children) node.children.forEach(mergeNode);
         }
-        return false;
+        cloudData.sections.forEach(mergeNode);
+
+        data = cloudData;
+        localStorage.setItem('hotelChecklistData', JSON.stringify(data));
+        firebaseAvailable = true;
+        updateSyncStatus('online', 'Синхронизировано');
+        return true;
       } catch (err) {
         console.warn('Firebase pull error:', err);
         firebaseAvailable = false;
@@ -835,27 +664,19 @@
     function loadFromLocalStorage() {
       try {
         const stored = localStorage.getItem('hotelChecklistData');
-        if (stored) {
-          return JSON.parse(stored);
-        }
-      } catch (e) {
-        console.warn('Ошибка чтения LocalStorage:', e);
-      }
+        if (stored) return JSON.parse(stored);
+      } catch (e) { console.warn('Ошибка чтения LocalStorage:', e); }
       return null;
     }
 
     function saveToLocalStorage(dataObj) {
-      try {
-        localStorage.setItem('hotelChecklistData', JSON.stringify(dataObj));
-      } catch (e) {
-        console.warn('Ошибка записи LocalStorage:', e);
-      }
+      try { localStorage.setItem('hotelChecklistData', JSON.stringify(dataObj)); } catch (e) { console.warn('Ошибка записи LocalStorage:', e); }
     }
 
-    function saveData() {
+    function saveData(specificNodeId = null) {
       if (!data) return;
       saveToLocalStorage(data);
-      if (navigator.onLine && db) pushToFirebase();
+      if (navigator.onLine && db) pushToFirebase(specificNodeId);
     }
 
     // ============================================================
@@ -867,9 +688,7 @@
       const query = searchQuery.trim().toLowerCase();
       const filtered = query ? filterTree(data.sections, query) : data.sections;
 
-      expanded.forEach((val, key) => {
-          if (!findNode(data.sections, key)) expanded.delete(key);
-      });
+      expanded.forEach((val, key) => { if (!findNode(data.sections, key)) expanded.delete(key); });
 
       if (!filtered || filtered.length === 0) {
         container.innerHTML = `
@@ -892,11 +711,8 @@
       container.querySelectorAll('.node-label').forEach(el => {
         el.addEventListener('click', function(e) {
           const id = this.dataset.id;
-          
           if (e.target.closest('.node-actions')) return;
-
           const node = findNode(data.sections, id);
-          
           if (node && node.children && node.children.length > 0) {
             const current = expanded.get(id);
             if (current === true) expanded.set(id, false);
@@ -904,7 +720,6 @@
             renderTree();
             return;
           }
-          
           selectNode(id);
         });
       });
@@ -924,9 +739,7 @@
         });
       });
 
-      if (isAdmin) {
-        bindTreeDragDropEvents(container);
-      }
+      if (isAdmin) bindTreeDragDropEvents(container);
     }
 
     function filterTree(tree, query) {
@@ -951,23 +764,15 @@
     function renderNode(node) {
       const isGroup = node.children && node.children.length > 0;
       const isActive = node.id === selectedId;
-      
       let isExpanded = false;
-      if (expanded.has(node.id)) {
-        isExpanded = expanded.get(node.id);
-      } else {
-        isExpanded = (isActive && isGroup) || (selectedId && isAncestor(node, selectedId));
-      }
+      if (expanded.has(node.id)) isExpanded = expanded.get(node.id);
+      else isExpanded = (isActive && isGroup) || (selectedId && isAncestor(node, selectedId));
       
       const icon = isGroup ? (isExpanded ? 'fa-folder-open' : 'fa-folder') : (node.type === 'checklist' ? 'fa-check-square' : 'fa-file-alt');
-      
       let html = `<div class="tree-node" data-id="${node.id}"><div class="node-label ${isActive ? 'active' : ''}${isGroup ? ' group-folder' : ''}" data-id="${node.id}">`;
       
-      if (isGroup) {
-         html += `<span class="title">${escapeHtml(node.title)}</span>`;
-      } else {
-         html += `<span class="icon"><i class="fas ${icon}"></i></span><span class="title">${escapeHtml(node.title)}</span>`;
-      }
+      if (isGroup) html += `<span class="title">${escapeHtml(node.title)}</span>`;
+      else html += `<span class="icon"><i class="fas ${icon}"></i></span><span class="title">${escapeHtml(node.title)}</span>`;
       
       if (isGroup) html += `<span class="toggle ${isExpanded ? 'open' : ''}"><i class="fas fa-chevron-right"></i></span>`;
       
@@ -990,7 +795,8 @@
     function selectNode(id) {
       selectedId = id; renderTree();
       if (editingId === id && !isAdmin) editingId = null; 
-      renderContent(id); saveData();
+      renderContent(id); 
+      // При клике на узел мы НЕ сохраняем данные, чтобы не делать лишних запросов
     }
 
     // ============================================================
@@ -1020,12 +826,10 @@
                 document.querySelectorAll('.node-label.drop-target').forEach(label => label.classList.remove('drop-target'));
                 this.classList.add('drop-target');
             });
-            
             el.addEventListener('dragleave', function(e) {
                 if (e.target.closest('.node-label') !== this) return;
                 this.classList.remove('drop-target');
             });
-
             el.addEventListener('drop', function(e) {
                 e.preventDefault();
                 this.classList.remove('drop-target');
@@ -1036,15 +840,11 @@
                 if (!draggedNode || !targetNode) return;
 
                 const parent = getParent(data.sections, draggedId);
-                if (parent) {
-                    parent.children = parent.children.filter(c => c.id !== draggedId);
-                } else {
-                    data.sections = data.sections.filter(s => s.id !== draggedId);
-                }
+                if (parent) parent.children = parent.children.filter(c => c.id !== draggedId);
+                else data.sections = data.sections.filter(s => s.id !== draggedId);
 
-                if (targetNode.children) {
-                    targetNode.children.push(draggedNode);
-                } else {
+                if (targetNode.children) targetNode.children.push(draggedNode);
+                else {
                     const targetParent = getParent(data.sections, this.dataset.id);
                     if (targetParent) {
                         const targetIdx = targetParent.children.findIndex(c => c.id === this.dataset.id);
@@ -1054,8 +854,7 @@
                         data.sections.splice(targetIdx + 1, 0, draggedNode);
                     }
                 }
-
-                saveData();
+                saveData(); // Сохраняем только структуру
                 renderTree();
                 if (selectedId) renderContent(selectedId);
             });
@@ -1086,30 +885,21 @@
 
       if (!isAdmin && editingId === node.id) editingId = null;
 
-      // ===== ХЛЕБНЫЕ КРОШКИ =====
       let breadcrumbHtml = '';
       const path = getNodePath(data.sections, id);
       if (path && path.length > 1) {
           breadcrumbHtml = `<div class="breadcrumbs">`;
           path.forEach((p, index) => {
-              if (index === path.length - 1) {
-                  breadcrumbHtml += `<span class="current">${escapeHtml(p.title)}</span>`;
-              } else {
-                  breadcrumbHtml += `<span class="crumb" onclick="selectNode('${p.id}')">${escapeHtml(p.title)}</span>`;
-              }
+              if (index === path.length - 1) breadcrumbHtml += `<span class="current">${escapeHtml(p.title)}</span>`;
+              else breadcrumbHtml += `<span class="crumb" onclick="selectNode('${p.id}')">${escapeHtml(p.title)}</span>`;
               if (index < path.length - 1) breadcrumbHtml += `<span class="separator">/</span> `;
           });
           breadcrumbHtml += `</div>`;
       }
-      // ==========================
 
-      let html = '';
-      html += breadcrumbHtml; // Вставляем крошки перед заголовком
-
+      let html = breadcrumbHtml;
       html += `<div class="section-header"><div class="title-group"><h2>${escapeHtml(node.title)}</h2>`;
-      if (node.type === 'checklist') {
-          html += `<span class="type-badge">Чек-лист</span>`;
-      }
+      if (node.type === 'checklist') html += `<span class="type-badge">Чек-лист</span>`;
       html += `</div><div class="content-actions">`;
       
       if (node.type === 'checklist') {
@@ -1131,28 +921,23 @@
           html += renderEditableChecklist(node);
         } else {
           const items = node.items || [];
-            const total = items.length;
-            const done = items.filter(i => i.checked).length;
-            const percent = total > 0 ? (done / total) * 100 : 0;
+          const total = items.length;
+          const done = items.filter(i => i.checked).length;
+          const percent = total > 0 ? (done / total) * 100 : 0;
 
-            html += `<div class="progress-wrap">
-                <div class="progress-text">${done} из ${total} выполнено (${Math.round(percent)}%)</div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width: ${percent}%;"></div>
-                </div>
-            </div>`;
+          html += `<div class="progress-wrap">
+              <div class="progress-text">${done} из ${total} выполнено (${Math.round(percent)}%)</div>
+              <div class="progress-track"><div class="progress-fill" style="width: ${percent}%;"></div></div>
+          </div>`;
 
-            html += `<div class="checklist">`;
-            for (let i = 0; i < items.length; i++) {
-                const item = items[i];
-                html += `<div class="checklist-item">`;
-                html += `<div class="time">${escapeHtml(item.time)}</div>`;
-                html += `<div class="task">`;
-                html += `<span class="checkbox ${item.checked ? 'checked' : ''}" data-index="${i}"></span>`;
-                html += `<span class="text">${escapeHtml(item.task)}</span>`;
-                html += `</div>`;
-                html += `</div>`;
-            }
+          html += `<div class="checklist">`;
+          for (let i = 0; i < items.length; i++) {
+              const item = items[i];
+              html += `<div class="checklist-item">`;
+              html += `<div class="time">${escapeHtml(item.time)}</div>`;
+              html += `<div class="task"><span class="checkbox ${item.checked ? 'checked' : ''}" data-index="${i}"></span><span class="text">${escapeHtml(item.task)}</span></div>`;
+              html += `</div>`;
+          }
           html += `</div>`;
         }
       } else if (node.type === 'text') { 
@@ -1161,17 +946,15 @@
       html += `</div>`;
       panel.innerHTML = html;
 
-      // ===== БЕЗМОРГАННЫЙ КЛИК ПО ГАЛОЧКЕ =====
       panel.querySelectorAll('.checkbox').forEach(el => {
         el.addEventListener('click', function() {
           const idx = parseInt(this.dataset.index);
           const node = findNode(data.sections, id);
           if (node && node.items && node.items[idx]) {
             node.items[idx].checked = !node.items[idx].checked;
-            saveData();
+            saveData(node.id); // Сохраняем только этот чек-лист
 
             this.classList.toggle('checked');
-
             const total = node.items.length;
             const done = node.items.filter(i => i.checked).length;
             const percent = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -1215,29 +998,19 @@
         node.items.sort((a, b) => {
             const extractMinutes = (str) => {
                 const match = (str || '').match(/(\d{1,2}:\d{2})/);
-                if (match) {
-                    return parseInt(match[1]) * 60 + parseInt(match[2]);
-                }
+                if (match) return parseInt(match[1]) * 60 + parseInt(match[2]);
                 return 9999;
             };
-
             const timeA = extractMinutes(a.time);
             const timeB = extractMinutes(b.time);
-
-            if (timeA !== timeB) {
-                return timeA - timeB;
-            }
-
+            if (timeA !== timeB) return timeA - timeB;
             const isBeforeA = (a.time || '').startsWith('до ');
             const isBeforeB = (b.time || '').startsWith('до ');
-
             if (isBeforeA && !isBeforeB) return -1;
             if (!isBeforeA && isBeforeB) return 1;
-
             return 0;
         });
-        
-        saveData();
+        saveData(id);
         renderContent(id);
     }
 
@@ -1257,22 +1030,14 @@
         html += `<button class="remove-btn" data-index="${i}"><i class="fas fa-times"></i></button>`;
         html += `</div>`;
       }
-      html += `</div><div class="edit-toolbar">`;
-      html += `<button class="primary-btn" id="addItemBtn"><i class="fas fa-plus"></i> Добавить пункт</button>`;
-      html += `</div>`;
+      html += `</div><div class="edit-toolbar"><button class="primary-btn" id="addItemBtn"><i class="fas fa-plus"></i> Добавить пункт</button></div>`;
       
       setTimeout(() => {
         const addBtn = document.getElementById('addItemBtn');
         if (addBtn) addBtn.addEventListener('click', function() { addEditableItem(node.id); });
-        document.querySelectorAll('.remove-btn').forEach(btn => {
-          btn.addEventListener('click', function() { removeEditableItem(node.id, parseInt(this.dataset.index)); });
-        });
-        document.querySelectorAll('.move-up').forEach(btn => {
-          btn.addEventListener('click', function() { moveEditableItem(node.id, parseInt(this.dataset.index), -1); });
-        });
-        document.querySelectorAll('.move-down').forEach(btn => {
-          btn.addEventListener('click', function() { moveEditableItem(node.id, parseInt(this.dataset.index), 1); });
-        });
+        document.querySelectorAll('.remove-btn').forEach(btn => btn.addEventListener('click', function() { removeEditableItem(node.id, parseInt(this.dataset.index)); }));
+        document.querySelectorAll('.move-up').forEach(btn => btn.addEventListener('click', function() { moveEditableItem(node.id, parseInt(this.dataset.index), -1); }));
+        document.querySelectorAll('.move-down').forEach(btn => btn.addEventListener('click', function() { moveEditableItem(node.id, parseInt(this.dataset.index), 1); }));
         document.querySelectorAll('.edit-row input').forEach(input => {
           input.addEventListener('input', function() {
             const idx = parseInt(this.dataset.index);
@@ -1280,7 +1045,7 @@
             const n = findNode(data.sections, node.id);
             if (n && n.items && n.items[idx]) {
               n.items[idx][field] = this.value;
-              saveData();
+              saveData(node.id);
             }
           });
         });
@@ -1290,11 +1055,11 @@
 
     function addEditableItem(id) {
       const node = findNode(data.sections, id);
-      if (node) { node.items.push({ time: '', task: 'Новая задача', checked: false }); saveData(); renderContent(id); }
+      if (node) { node.items.push({ time: '', task: 'Новая задача', checked: false }); saveData(id); renderContent(id); }
     }
     function removeEditableItem(id, index) {
       const node = findNode(data.sections, id);
-      if (node && node.items) { node.items.splice(index, 1); saveData(); renderContent(id); }
+      if (node && node.items) { node.items.splice(index, 1); saveData(id); renderContent(id); }
     }
     function moveEditableItem(id, index, direction) {
       const node = findNode(data.sections, id);
@@ -1302,7 +1067,7 @@
         const newIndex = index + direction;
         if (newIndex >= 0 && newIndex < node.items.length) {
           const temp = node.items[index]; node.items[index] = node.items[newIndex]; node.items[newIndex] = temp;
-          saveData(); renderContent(id);
+          saveData(id); renderContent(id);
         }
       }
     }
@@ -1319,7 +1084,7 @@
           newItems.push({ time: timeInput ? timeInput.value.trim() : '', task: taskInput.value.trim(), checked: false });
         }
       });
-      node.items = newItems; saveData(); editingId = null; renderContent(id);
+      node.items = newItems; saveData(id); editingId = null; renderContent(id);
     }
 
     // ============================================================
@@ -1363,10 +1128,7 @@
                     if (node && node.items && node.items[idx]) newOrder.push(node.items[idx]);
                 });
                 const node = findNode(data.sections, editingId);
-                if (node && newOrder.length > 0) {
-                    node.items = newOrder;
-                    saveData();
-                }
+                if (node && newOrder.length > 0) { node.items = newOrder; saveData(editingId); }
                 const allRows = container.querySelectorAll('.edit-row');
                 allRows.forEach((row, idx) => {
                     row.dataset.index = idx;
@@ -1391,9 +1153,7 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
 
-    function importData() {
-      document.getElementById('importFileInput').click();
-    }
+    function importData() { document.getElementById('importFileInput').click(); }
 
     function handleImportFile(e) {
       const file = e.target.files[0];
@@ -1410,9 +1170,7 @@
           else selectedId = null;
           renderContent(selectedId);
           showToast('Данные успешно импортированы!');
-        } catch (err) {
-          showToast('Ошибка импорта: ' + err.message, false);
-        }
+        } catch (err) { showToast('Ошибка импорта: ' + err.message, false); }
       };
       reader.readAsText(file);
       e.target.value = '';
@@ -1433,11 +1191,11 @@
     }
 
     // ============================================================
-    // 8. РЕДАКТОР QUIL
+    // 8. РЕДАКТОР QUIL И ЗАГРУЗКА КАРТИНОК
     // ============================================================
     let quillEditor = null;
 
-    function compressImage(file, maxW = 800, maxH = 800, quality = 0.7) {
+    function compressImageToBlob(file, maxW = 800, maxH = 800, quality = 0.7) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.readAsDataURL(file);
@@ -1457,12 +1215,21 @@
                     canvas.height = height;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
-                    resolve(canvas.toDataURL('image/jpeg', quality));
+                    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
                 };
                 img.onerror = reject;
             };
             reader.onerror = reject;
         });
+    }
+
+    async function uploadImageToStorage(blob, originalName = 'image.jpg') {
+        if (!storage) throw new Error('Storage не инициализирован');
+        const cleanName = originalName.replace(/[^a-zA-Z0-9.]/g, '');
+        const fileName = `images/${Date.now()}_${Math.random().toString(36).substring(7)}_${cleanName}`;
+        const ref = storage.ref().child(fileName);
+        await ref.put(blob);
+        return await ref.getDownloadURL();
     }
 
     function openEditModal(id) {
@@ -1487,9 +1254,7 @@
       if (toolbarContainer) { toolbarContainer.remove(); }
 
       overlay.onmousedown = null;
-      overlay.addEventListener('mousedown', function(e) {
-          if (e.target === this) closeModal();
-      });
+      overlay.addEventListener('mousedown', function(e) { if (e.target === this) closeModal(); });
       modalEl.onmousedown = null;
       modalEl.addEventListener('mousedown', function(e) { e.stopPropagation(); });
 
@@ -1528,27 +1293,18 @@
        
        container.innerHTML = ''; 
        const toolbarContainer = container.parentElement.querySelector('.ql-toolbar');
-       if (toolbarContainer) {
-           toolbarContainer.remove();
-       }
+       if (toolbarContainer) toolbarContainer.remove();
        
        if (typeof Quill === 'undefined') {
-           container.innerHTML = `<p style="color:#e74c3c;padding:20px;text-align:center;">❌ Не удалось загрузить визуальный редактор. Проверьте подключение к интернету и обновите страницу (Ctrl+F5).</p>`;
-           console.error("Ошибка: Библиотека Quill не найдена.");
+           container.innerHTML = `<p style="color:#e74c3c;padding:20px;text-align:center;">❌ Не удалось загрузить визуальный редактор. Проверьте интернет и обновите страницу.</p>`;
            return;
        }
        
        try {
            var Font = Quill.import('attributors/class/font');
-           if (Font) {
-             Font.whitelist = ['inter', 'arial', 'georgia', 'times-new-roman'];
-             Quill.register(Font, true);
-           }
-
+           if (Font) { Font.whitelist = ['inter', 'arial', 'georgia', 'times-new-roman']; Quill.register(Font, true); }
            const Align = Quill.import('attributors/style/align');
-           if (Align) {
-             Quill.register(Align, true);
-           }
+           if (Align) Quill.register(Align, true);
 
            const toolbarConfig = [
                [{ 'font': ['inter', 'arial', 'georgia', 'times-new-roman'] }],
@@ -1562,11 +1318,9 @@
                ['clean']
            ];
 
-           quillEditor = new Quill(container, {
-               modules: { toolbar: toolbarConfig },
-               theme: 'snow'
-           });
+           quillEditor = new Quill(container, { modules: { toolbar: toolbarConfig }, theme: 'snow' });
 
+           // Обработчик вставки картинки через Quill (загружает в Firebase Storage)
            quillEditor.getModule('toolbar').addHandler('image', function() {
                const input = document.createElement('input');
                input.setAttribute('type', 'file');
@@ -1576,28 +1330,24 @@
                input.onchange = async function() {
                    const file = input.files[0];
                    if (!file) return;
-
                    const range = quillEditor.getSelection(true);
-                   quillEditor.insertText(range.index, '⏳ Загрузка и сжатие...');
-
+                   quillEditor.insertText(range.index, '⏳ Загрузка...');
                    try {
-                       const compressedDataUrl = await compressImage(file, 800, 800, 0.7);
-                       quillEditor.deleteText(range.index, '⏳ Загрузка и сжатие...'.length);
-                       quillEditor.insertEmbed(range.index, 'image', compressedDataUrl);
+                       const blob = await compressImageToBlob(file, 800, 800, 0.8);
+                       const url = await uploadImageToStorage(blob, file.name);
+                       quillEditor.deleteText(range.index, '⏳ Загрузка...'.length);
+                       quillEditor.insertEmbed(range.index, 'image', url);
                    } catch (error) {
                        console.error("Ошибка загрузки картинки:", error);
-                       quillEditor.deleteText(range.index, '⏳ Загрузка и сжатие...'.length);
+                       quillEditor.deleteText(range.index, '⏳ Загрузка...'.length);
                        quillEditor.insertText(range.index, '❌ Ошибка загрузки изображения.');
                    }
                };
            });
 
            const node = findNode(data.sections, document.getElementById('modalOverlay').dataset.editId);
-           if (node && node.content) {
-               quillEditor.clipboard.dangerouslyPasteHTML(node.content);
-           } else {
-               quillEditor.setText('Введите ваши инструкции, вставьте изображения...');
-           }
+           if (node && node.content) quillEditor.clipboard.dangerouslyPasteHTML(node.content);
+           else quillEditor.setText('Введите ваши инструкции, вставьте изображения...');
        } catch (e) {
            console.error("Ошибка создания Quill:", e);
            container.innerHTML = `<p style="color:#e74c3c;padding:20px;text-align:center;">❌ Ошибка инициализации редактора: ${e.message}</p>`;
@@ -1606,7 +1356,7 @@
 
     function closeModal() {
       document.getElementById('modalOverlay').classList.remove('active');
-      if (quillEditor) { quillEditor = null; }
+      if (quillEditor) quillEditor = null;
     }
 
     function saveModalEdit(id) {
@@ -1615,7 +1365,7 @@
       if (!title) { showToast('Введите название раздела.', false); return; }
       const type = document.getElementById('editType').value;
       let contentToSave = '';
-      if (type === 'text') { contentToSave = quillEditor ? quillEditor.root.innerHTML : ''; }
+      if (type === 'text') contentToSave = quillEditor ? quillEditor.root.innerHTML : '';
 
       if (id === 'new') {
         const newNode = { id: generateId(), title: title, type: type };
@@ -1623,9 +1373,8 @@
         else if (type === 'checklist') newNode.items = [{ time: '09:00', task: 'Пример задачи', checked: false }];
         else if (type === 'group') newNode.children = [];
 
-        if (type === 'group') {
-            data.sections.push(newNode);
-        } else {
+        if (type === 'group') data.sections.push(newNode);
+        else {
             let parent = null;
             if (selectedId) {
                 const sel = findNode(data.sections, selectedId);
@@ -1638,12 +1387,10 @@
             if (parent) {
                 parent.children = parent.children || [];
                 parent.children.push(newNode);
-            } else {
-                data.sections.push(newNode);
-            }
+            } else data.sections.push(newNode);
         }
 
-        saveData(); renderTree(); selectNode(newNode.id);
+        saveData(newNode.id); renderTree(); selectNode(newNode.id);
         closeModal();
         showToast('Раздел успешно создан!');
         return;
@@ -1658,10 +1405,9 @@
           if (type === 'text') node.content = contentToSave;
           else if (type === 'checklist') node.items = [{ time: '09:00', task: 'Пример задачи', checked: false }];
           else if (type === 'group') node.children = [];
-        } else if (type === 'text') {
-          node.content = contentToSave;
-        }
-        saveData(); renderTree(); renderContent(node.id);
+        } else if (type === 'text') node.content = contentToSave;
+        
+        saveData(node.id); renderTree(); renderContent(node.id);
         closeModal();
         showToast('Раздел успешно обновлён!');
       }
@@ -1681,7 +1427,14 @@
       const parent = getParent(data.sections, id);
       if (parent) parent.children = parent.children.filter(c => c.id !== id);
       else data.sections = data.sections.filter(s => s.id !== id);
+      
       if (selectedId === id) selectedId = data.sections.length > 0 ? data.sections[0].id : null;
+      
+      // Удаляем контент из Firebase
+      if (db) {
+          try { await db.collection(DATA_CONTENT_DOC).doc(id).delete(); } catch(e) { console.warn(e); }
+      }
+      
       saveData(); renderTree();
       if (selectedId) renderContent(selectedId); else document.getElementById('contentPanel').innerHTML = '';
       showToast('Раздел успешно удалён.');
@@ -1712,11 +1465,8 @@
         saveToLocalStorage(data);
       }
 
-      if (data.sections.length > 0) {
-        selectedId = data.sections[0].id;
-      } else {
-        selectedId = null;
-      }
+      if (data.sections.length > 0) selectedId = data.sections[0].id;
+      else selectedId = null;
 
       renderTree();
       renderContent(selectedId);
@@ -1724,20 +1474,16 @@
     }
 
     // ============================================================
-    // 11. ОБРАБОТЧИК ЗАГРУЗКИ WORD / EXCEL (С ПОДДЕРЖКОЙ СТАРЫХ ФОРМАТОВ)
+    // 11. ОБРАБОТЧИК ЗАГРУЗКИ WORD / EXCEL
     // ============================================================
     function initFileUploadHandler() {
         const uploadBtn = document.getElementById('uploadDocBtn');
         if (!uploadBtn) return;
 
         uploadBtn.addEventListener('click', function() {
-            if (!quillEditor) {
-                showToast("Редактор еще загружается. Подождите пару секунд.", false);
-                return;
-            }
+            if (!quillEditor) { showToast("Редактор еще загружается. Подождите пару секунд.", false); return; }
 
             const input = document.createElement('input');
-            // Добавлена поддержка старых форматов .doc и .xls
             input.type = 'file';
             input.accept = '.doc,.docx,.xls,.xlsx';
             input.click();
@@ -1746,9 +1492,8 @@
                 const file = e.target.files[0];
                 if (!file) return;
 
-                // ИЗМЕНЕНО: Лимит уменьшен до 2 МБ из-за ограничений Firestore
-                if (file.size > 2 * 1024 * 1024) {
-                    showToast("Файл слишком большой. Максимальный размер 2 МБ.", false);
+                if (file.size > 10 * 1024 * 1024) {
+                    showToast("Файл слишком большой. Максимальный размер 10 МБ.", false);
                     return;
                 }
 
@@ -1760,38 +1505,34 @@
                         let htmlContent = '';
                         const fileName = file.name.toLowerCase();
 
-                        // Обработка Word (как .docx, так и .doc)
                         if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
                             try {
-                                // ИЗМЕНЕНО: Добавлен convertImage для автоматического сжатия картинок
+                                // Загружаем картинки из Word сразу в Firebase Storage
                                 const result = await mammoth.convertToHtml({ 
                                     arrayBuffer: buffer, 
                                     convertImage: mammoth.images.imgElement(async function(image) {
                                         const imageBuffer = await image.read("base64");
                                         const contentType = image.contentType;
-                                        
-                                        // Переводим Base64 в Blob для функции сжатия
                                         const blob = await fetch(`data:${contentType};base64,${imageBuffer}`).then(res => res.blob());
                                         
                                         try {
-                                            // Сжимаем до 800px, качество 0.6
-                                            const compressedDataUrl = await compressImage(blob, 800, 800, 0.6);
-                                            return { src: compressedDataUrl };
+                                            const compressedBlob = await compressImageToBlob(blob, 800, 800, 0.7);
+                                            const url = await uploadImageToStorage(compressedBlob, `word_image.${contentType.split('/')[1]}`);
+                                            return { src: url };
                                         } catch (err) {
-                                            console.warn("Не удалось сжать картинку из документа:", err);
-                                            return { src: `data:${contentType};base64,${imageBuffer}` };
+                                            console.warn("Не удалось загрузить картинку из документа:", err);
+                                            // Если не удалось загрузить, возвращаем пустую картинку или заглушку
+                                            return { src: '' }; 
                                         }
                                     })
                                 });
                                 htmlContent = result.value;
                             } catch (err) {
                                 console.error(err);
-                                showToast("Не удалось прочитать файл .doc. Возможно, он поврежден. Попробуйте сохранить его как .docx в Word.", false);
+                                showToast("Не удалось прочитать файл .doc. Попробуйте сохранить его как .docx в Word.", false);
                                 return;
                             }
-                        } 
-                        // Обработка Excel (как .xlsx, так и .xls)
-                        else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+                        } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
                             try {
                                 const workbook = XLSX.read(buffer, { type: 'array' });
                                 const firstSheetName = workbook.SheetNames[0];
@@ -1885,94 +1626,35 @@
   </script>
   <!-- ❄️ НОВОГОДНИЙ СНЕГОПАД ❄️ -->
 <style>
-  #snow-container {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100vw; height: 100vh;
-    pointer-events: none; /* Чтобы снежинки не мешали кликам */
-    z-index: 99999;
-    overflow: hidden;
-  }
-  .snowflake {
-    position: absolute;
-    top: -50px;
-    color: #fff;
-    font-family: Arial, sans-serif;
-    user-select: none;
-    pointer-events: none;
-    /* Плавное падение и покачивание */
-    animation: fall linear infinite, sway ease-in-out infinite alternate;
-  }
-  /* Немного размытия для объема (кроме Safari, если тормозит) */
-  @supports (filter: blur(1px)) {
-    .snowflake { filter: drop-shadow(0 0 2px rgba(255,255,255,0.8)); }
-  }
-  @keyframes fall {
-    to { transform: translateY(105vh); }
-  }
-  @keyframes sway {
-    from { margin-left: -15px; }
-    to { margin-left: 15px; }
-  }
-  
-  /* Уважаем настройки пользователя, если он отключил анимации */
-  @media (prefers-reduced-motion: reduce) {
-    #snow-container { display: none; }
-  }
+  #snow-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 99999; overflow: hidden; }
+  .snowflake { position: absolute; top: -50px; color: #fff; font-family: Arial, sans-serif; user-select: none; pointer-events: none; animation: fall linear infinite, sway ease-in-out infinite alternate; }
+  @supports (filter: blur(1px)) { .snowflake { filter: drop-shadow(0 0 2px rgba(255,255,255,0.8)); } }
+  @keyframes fall { to { transform: translateY(105vh); } }
+  @keyframes sway { from { margin-left: -15px; } to { margin-left: 15px; } }
+  @media (prefers-reduced-motion: reduce) { #snow-container { display: none; } }
 </style>
 
 <div id="snow-container"></div>
 
 <script>
   (function() {
-    // Если хотите выключить снег, просто закомментируйте эту строку или удалите весь блок
     const SNOWFLAKES_COUNT = 40; 
-    
     const container = document.getElementById('snow-container');
-    const snowflakeChars = ['❅', '❆', '❄', '•']; // Разные символы
-
-    // Не запускаем снег, если включен экспорт в PDF (чтобы не было на картинке)
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'class') {
-          if (document.body.classList.contains('exporting')) {
-            container.style.display = 'none';
-          } else {
-            container.style.display = 'block';
-          }
-        }
-      });
-    });
-    observer.observe(document.body, { attributes: true });
-
+    const snowflakeChars = ['❅', '❆', '❄', '•'];
     function createSnowflakes() {
       for (let i = 0; i < SNOWFLAKES_COUNT; i++) {
         const flake = document.createElement('div');
         flake.className = 'snowflake';
-        
-        // Случайный символ
         flake.innerText = snowflakeChars[Math.floor(Math.random() * snowflakeChars.length)];
-        
-        // Случайная позиция по горизонтали (0 - 100vw)
         flake.style.left = Math.random() * 100 + 'vw';
-        
-        // Случайный размер (10px - 25px)
         flake.style.fontSize = (Math.random() * 15 + 10) + 'px';
-        
-        // Случайная прозрачность (0.3 - 1)
         flake.style.opacity = (Math.random() * 0.7 + 0.3);
-        
-        // Случайная скорость падения (5s - 15s)
         const fallDuration = Math.random() * 10 + 5;
         flake.style.animationDuration = `${fallDuration}s, ${Math.random() * 2 + 1}s`;
-        
-        // Случайная задержка перед началом падения (0s - 15s), чтобы снежинки начали падать не все сразу
         flake.style.animationDelay = `-${Math.random() * 15}s, 0s`;
-        
         container.appendChild(flake);
       }
     }
-
     createSnowflakes();
   })();
 </script>
